@@ -83,28 +83,32 @@ const AllocationsDAO = function(db){
             };
         };
 
+        const enrichAllocation = (alloc, totalCount, userAllocations, counter, cb) => {
+            userDAO.getUserById(alloc.userId, (err, user) => {
+                if (err) return cb(err, null);
+
+                alloc.userName = user.userName;
+                alloc.firstName = user.firstName;
+                alloc.lastName = user.lastName;
+
+                counter.count += 1;
+                userAllocations.push(alloc);
+
+                if (counter.count === totalCount) {
+                    cb(null, userAllocations);
+                }
+            });
+        };
+
         allocationsCol.find(searchCriteria()).toArray((err, allocations) => {
             if (err) return callback(err, null);
             if (!allocations.length) return callback("ERROR: No allocations found for the user", null);
 
-            let doneCounter = 0;
+            const counter = { count: 0 };
             const userAllocations = [];
 
             allocations.forEach( alloc => {
-                userDAO.getUserById(alloc.userId, (err, user) => {
-                    if (err) return callback(err, null);
-
-                    alloc.userName = user.userName;
-                    alloc.firstName = user.firstName;
-                    alloc.lastName = user.lastName;
-
-                    doneCounter += 1;
-                    userAllocations.push(alloc);
-
-                    if (doneCounter === allocations.length) {
-                        callback(null, userAllocations);
-                    }
-                });
+                enrichAllocation(alloc, allocations.length, userAllocations, counter, callback);
             });
         });
     };
