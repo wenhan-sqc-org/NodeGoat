@@ -22,6 +22,20 @@ function SessionHandler(db) {
         });
     };
 
+    const startSession = (user, req, res, next) => {
+        prepareUserData(user, next);
+        req.session.regenerate(() => {
+            req.session.userId = user._id;
+            // Set userId property. Required for left nav menu links
+            user.userId = user._id;
+
+            return res.render("dashboard", {
+                ...user,
+                environmentalScripts
+            });
+        });
+    };
+
     this.isAdminUserMiddleware = (req, res, next) => {
         if (req.session.userId) {
             return userDAO.getUserById(req.session.userId, (err, user) => {
@@ -221,26 +235,7 @@ function SessionHandler(db) {
 
                     if (err) return next(err);
 
-                    //prepare data for the user
-                    prepareUserData(user, next);
-                    /*
-                    sessionDAO.startSession(user._id, (err, sessionId) => {
-                        if (err) return next(err);
-                        res.cookie("session", sessionId);
-                        req.session.userId = user._id;
-                        return res.render("dashboard", { ...user, environmentalScripts });
-                    });
-                    */
-                    req.session.regenerate(() => {
-                        req.session.userId = user._id;
-                        // Set userId property. Required for left nav menu links
-                        user.userId = user._id;
-
-                        return res.render("dashboard", {
-                            ...user,
-                            environmentalScripts
-                        });
-                    });
+                    startSession(user, req, res, next);
 
                 });
             });
